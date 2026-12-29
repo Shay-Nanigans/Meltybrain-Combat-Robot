@@ -16,8 +16,8 @@ int pinRightDrive = 16;
 int pinLED = 5;
 
 //whatever the fuck ledc channels are?
-int chanLeftDrive = 0;
-int chanRightDrive = 1;
+// int chanLeftDrive = 0;
+// int chanRightDrive = 1;
 
 // Misc
 float accelDist = 8.23;
@@ -32,12 +32,12 @@ int ticksPerCheck = 5;
 int ticksPerAccelCalc = 10;
 int ticksPerSend = 500;
 int timeout = 3000;               //milliseconds since last heartbeat to be declared dead
-const int runningAvgLen = 10;     //how many datapoints to use for the running average
+const int runningAvgLen = 5;     //how many datapoints to use for the running average
 int driveTimeout = 1000;          //how long it drives in a direction with timedmove
 int accelReadZone = 450;          // how large of an area after drive width that the accelerometers are allowed to be read in
 int forceAccelReadTime = 500000;  //roughly the time it takes to read from the accelerometers in microseconds
 int driveControlFreq = 4000;      //Oneshot125 is 4000hz
-int maxPower = 220;               //Maximum PWM duty (max 255)
+int maxPower = 210;               //Maximum PWM duty (max 255)
 float rpmPerPower = 10;           //number of RPM per 1/255 power. rpmPerPower*255 should be equal or larger that max rpm.
 int powerFloor = 32;              //minimum rpmPerPower duty (max 255)
 int gMax = 390;                   //when Gs hits this point, motor power will be 0
@@ -112,13 +112,15 @@ void setup() {
   accel2.setODR(LIS331::DR_1000HZ);
 
   // motor initialize
-  ledcSetup(chanLeftDrive, driveControlFreq, 11);
-  ledcAttachPin(pinLeftDrive, chanLeftDrive);
-  setMotor(chanLeftDrive, 0);
+  // ledcSetup(pinLeftDrive, driveControlFreq, 11);
+  // ledcAttachPin(pinLeftDrive, pinLeftDrive);
+  ledcAttach(pinLeftDrive, driveControlFreq, 11);
+  setMotor(pinLeftDrive, 0);
 
-  ledcSetup(chanRightDrive, driveControlFreq, 11);
-  ledcAttachPin(pinRightDrive, chanRightDrive);
-  setMotor(chanRightDrive, 0);
+  // ledcSetup(pinRightDrive, driveControlFreq, 11);
+  // ledcAttachPin(pinRightDrive, pinRightDrive);
+  ledcAttach(pinRightDrive, driveControlFreq, 11);
+  setMotor(pinRightDrive, 0);
 
   // LED initialize
   pinMode(pinLED, OUTPUT);
@@ -188,14 +190,14 @@ void setup() {
       if ((char)bt.read() == '?') { break; }
     }
   }
-  setMotor(chanRightDrive, 0);
-  setMotor(chanRightDrive, 0);
+  setMotor(pinRightDrive, 0);
+  setMotor(pinRightDrive, 0);
   delay(1000);
-  setMotor(chanRightDrive, 255);
-  setMotor(chanRightDrive, 255);
+  setMotor(pinRightDrive, 255);
+  setMotor(pinRightDrive, 255);
   delay(100);
-  setMotor(chanRightDrive, 0);
-  setMotor(chanRightDrive, 0);
+  setMotor(pinRightDrive, 0);
+  setMotor(pinRightDrive, 0);
   delay(500);
   xTaskCreatePinnedToCore(accelLoopCode, "accelLoop", 10000, NULL, 1, &accelLoop, 0);
 
@@ -216,8 +218,8 @@ void loop() {
         Serial.println(F(" since last beat"));
         delay(1);
       }
-      setMotor(chanLeftDrive, 0);
-      setMotor(chanRightDrive, 0);
+      setMotor(pinLeftDrive, 0);
+      setMotor(pinRightDrive, 0);
       checkCommands();
 
     } else {
@@ -312,7 +314,7 @@ void meltyLED() {
   //Guide LED
   if ((direction + LEDoffset + (guideLEDwidth / 2)) % 3600 < guideLEDwidth) {
     digitalWrite(pinLED, HIGH);
-  } else if (((direction + LEDoffset + (driveAngle * 10) + (driveLEDwidth / 2)) % 3600 < driveLEDwidth) && (driveSpeed > 5)) {
+  } else if (((direction + LEDoffset + (driveAngle * 10) - (driveLEDwidth / 2)) % 3600 < driveLEDwidth) && (driveSpeed > 5)) {
     digitalWrite(pinLED, HIGH);
   } else {
     digitalWrite(pinLED, LOW);
@@ -326,34 +328,34 @@ void melty() {
     Serial.println((direction + (driveAngle * 10) + (driveWidth / 2)) % 3600);
 
     // if ((direction + (driveAngle * 10) + (driveWidth / 2)) % 3600 < driveWidth) {
-    //   setMotor(chanLeftDrive, 0);
-    //   // setMotor(chanRightDrive, 255);
+    //   setMotor(pinLeftDrive, 0);
+    //   // setMotor(pinRightDrive, 255);
     // } else {
-    //   setMotor(chanLeftDrive, -weaponSpeed);
-    //   // setMotor(chanRightDrive, weaponSpeed);
+    //   setMotor(pinLeftDrive, -weaponSpeed);
+    //   // setMotor(pinRightDrive, weaponSpeed);
     // }
     // // RightDrive
     // if ((direction + (driveAngle * 10) - 1800 + (driveWidth / 2)) % 3600 < driveWidth) {
-    //   // setMotor(chanLeftDrive, -255);
-    //   setMotor(chanRightDrive, 0);
+    //   // setMotor(pinLeftDrive, -255);
+    //   setMotor(pinRightDrive, 0);
     // } else {
-    //   // setMotor(chanLeftDrive, -weaponSpeed);
-    //   setMotor(chanRightDrive, weaponSpeed);
+    //   // setMotor(pinLeftDrive, -weaponSpeed);
+    //   setMotor(pinRightDrive, weaponSpeed);
     // }
     if ((direction + (driveAngle * 10) + (driveWidth / 2)) % 3600 < driveWidth) {
-      setMotor(chanLeftDrive, 0);
-      setMotor(chanRightDrive, 255);
+      setMotor(pinLeftDrive, 0);
+      setMotor(pinRightDrive, 255);
       // Backwards
     } else if ((direction + (driveAngle * 10) - 1800 + (driveWidth / 2)) % 3600 < driveWidth) {
-      setMotor(chanLeftDrive, -255);
-      setMotor(chanRightDrive, 0);
+      setMotor(pinLeftDrive, -255);
+      setMotor(pinRightDrive, 0);
     } else {
-      setMotor(chanLeftDrive, gThrottleAdjust(-weaponSpeed));
-      setMotor(chanRightDrive, gThrottleAdjust(weaponSpeed));
+      setMotor(pinLeftDrive, gThrottleAdjust(-weaponSpeed));
+      setMotor(pinRightDrive, gThrottleAdjust(weaponSpeed));
     }
   } else {
-    setMotor(chanLeftDrive, gThrottleAdjust(-weaponSpeed));
-    setMotor(chanRightDrive, gThrottleAdjust(weaponSpeed));
+    setMotor(pinLeftDrive, gThrottleAdjust(-weaponSpeed));
+    setMotor(pinRightDrive, gThrottleAdjust(weaponSpeed));
   }
 }
 
@@ -366,8 +368,8 @@ void melt() {
 }
 void freeze() {
   melting = 0;
-  setMotor(chanLeftDrive, 0);
-  setMotor(chanRightDrive, 0);
+  setMotor(pinLeftDrive, 0);
+  setMotor(pinRightDrive, 0);
   digitalWrite(pinLED, HIGH);
 }
 
@@ -476,8 +478,8 @@ void set() {
     }
 
     //write to motors
-    setMotor(chanLeftDrive, leftMotor);
-    setMotor(chanRightDrive, rightMotor);
+    setMotor(pinLeftDrive, leftMotor);
+    setMotor(pinRightDrive, rightMotor);
   }
   Serial.println("");
 }
