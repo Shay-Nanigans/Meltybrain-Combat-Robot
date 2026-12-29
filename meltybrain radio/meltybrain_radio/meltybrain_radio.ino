@@ -209,6 +209,7 @@ void loop() {
     ledcWrite(pinMotor2, 0);
     pinSettings[pinMotor1] = -6969;
     pinSettings[pinMotor2] = -6969;
+    lastTick = micros();
     delay(50);
   } else {
 
@@ -217,9 +218,9 @@ void loop() {
       for (int i = 1; i < ppmArray[0]; i++) Serial.printf("%d  ", ppmArray[i]);
       Serial.println("");
       Serial.print("Accel: ");
-      Serial.print(accel1.convertToG(accelMaxG, a1val));
+      Serial.print(a1val);
       Serial.print(", ");
-      Serial.println(accel2.convertToG(accelMaxG, a2val));
+      Serial.println(a2val);
       Serial.println(ppmRX.newFrame());
       digitalWriteCheck(pinLED1, 255);
       digitalWriteCheck(pinLED2, 255);
@@ -229,6 +230,7 @@ void loop() {
       Serial.print(driveSpeed);
       Serial.print(" driveAngle: ");
       Serial.println(driveAngle);
+      lastTick = micros();
       regularDrive();
     } else {
       // Serial.println(rpm);
@@ -249,7 +251,7 @@ void loop() {
 void calc() {
   long newTime = micros();
   direction = (direction + (3600 * (newTime - lastTick) / meltyTick));
-  while (direction > 3600) direction - 3600;
+  while (direction > 3600) direction -= 3600;
   if (newTime - lastTick < 1000000) {
     melttime += newTime - lastTick;
   }
@@ -260,6 +262,7 @@ void accelLoopCode(void* pvParameters) {
   while (true) {
     readAccel();
     sendTelemetry();
+    vTaskDelay(pdMS_TO_TICKS(1));
   }
 }
 void readAccel() {
@@ -424,7 +427,7 @@ int gThrottleAdjust(int setpoint) {
   if (g > gMax) {
     return 0;
   } else if (g > gThrottle) {
-    return setpoint * (g - gThrottle) / (gMax - gThrottle);
+    return setpoint * (gMax - g) / (gMax - gThrottle);
   } else {
     return setpoint;
   }
@@ -470,15 +473,18 @@ void processSignal() {
   //config
   if (weaponSpeed > 0 && ppmArray[6] > 1750) {
     if (millis() > lastConfig + 100) {
+      float oldAccelDist = accelDist;
       accelDist = accelDist + (ppmArray[4] - 1500) / 50000.00;
       if (accelDist < accelDistFloor) {
         accelDist = accelDistFloor;
       } else if (accelDist > accelDistCeil) {
         accelDist = accelDistCeil;
       }
-      preferences.begin("storage", false);
-      preferences.putFloat("accelDist", accelDist);
-      preferences.end();
+      if (accelDist != oldAccelDist) {
+        preferences.begin("storage", false);
+        preferences.putFloat("accelDist", accelDist);
+        preferences.end();
+      }
 
       lastConfig = millis();
     }
